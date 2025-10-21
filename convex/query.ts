@@ -1,5 +1,83 @@
-// import { query } from "./_generated/server";
-// import { v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
+import { query } from "./_generated/server";
+import { v } from "convex/values";
+
+export const getByAirdatePaginated = query({
+    args: {
+        airDate: v.string(), // YYYY-MM-DD - keep this consistent to allow for caching to work
+        paginationOpts: paginationOptsValidator
+    },
+    handler: async (ctx, args) => {
+        function convertToDateNums() {
+            const parseDateForQuery = (dateInput: string) => {
+                const dateString = dateInput.toString();
+                const [year, month, day] = dateString.split("-").map(Number);
+                return new Date(Date.UTC(year, month - 1, day));
+            };
+
+            const startDate = parseDateForQuery(args.airDate);
+            const endDate = parseDateForQuery(args.airDate);
+
+            startDate.setUTCHours(0, 0, 0, 0);
+            endDate.setUTCHours(23, 59, 59, 999);
+            const startDateNum = startDate.getTime();
+            const endDateNum = endDate.getTime();
+            return { startDateNum, endDateNum };
+        }
+        const { startDateNum, endDateNum } = convertToDateNums();
+
+        const episodesRes = await ctx.db
+            .query("episodes")
+            .withIndex("by_airDateNumeric", (q) =>
+                q
+                    .gte("airDateNumeric", startDateNum)
+                    .lte("airDateNumeric", endDateNum)
+            )
+            // .collect();
+            .paginate(args.paginationOpts)
+
+        const episodes = episodesRes.page;
+        // get associated shows
+        const showIds = new Set(episodes.map((e) => e.showTmdbId));
+        const shows = [];
+        for (const showId of showIds) {
+            const show = await ctx.db
+                .query("shows")
+                .withIndex("by_tmdbId", (q) => q.eq("tmdbId", showId))
+                .unique();
+            if (show) {
+                shows.push(show);
+            }
+        }
+
+        // Sort episodes based on show popularity
+        let sortedEpisodes = [...episodes];
+        // Create a map of show popularity for quick lookup
+        const showPopularityMap = new Map();
+        shows.forEach((show) => {
+            if (show) {
+                showPopularityMap.set(
+                    show.tmdbId,
+                    show.tmdbData?.popularity || 0
+                );
+            }
+        });
+
+        sortedEpisodes.sort((a, b) => {
+            const aPopularity = showPopularityMap.get(a.showTmdbId) || 0;
+            const bPopularity = showPopularityMap.get(b.showTmdbId) || 0;
+            return bPopularity - aPopularity; // Descending order (highest first)
+        });
+
+        return {
+            ...episodesRes,
+            // page: {
+            //     episodes: sortedEpisodes,
+            //     shows: shows,
+            // }
+        };
+    },
+});
 
 // // WIP
 
@@ -13,10 +91,10 @@
 // });
 
 // // todo: maybe make paginated query
-// /** 
-//  * 
+// /**
+//  *
 //  * startData and endDate should be formatted YYYY-MM-DD
-//  * 
+//  *
 //  * TODO: test and make sure the timezone is consistent. query without time just 10-17 - 10-19 eg -- should be inclusive of both. make sure it lines up with where we convert 10-17 to timestamp
 // */
 // export const getByAirdate = query({
@@ -46,7 +124,7 @@
 //         endDate.setUTCHours(23, 59, 59, 999);
 //         const startDateNum = startDate.getTime();
 //         const endDateNum = endDate.getTime();
-        
+
 //         const episodes =  await ctx.db
 //             .query("episodes")
 //             .withIndex("by_airDateNumeric", (q) =>

@@ -3,15 +3,23 @@ import { internal } from "./_generated/api";
 import { cronJobs } from "convex/server";
 
 const crons = cronJobs();
-crons.daily(
-    "updateAiringShows this month",
-    {
-        hourUTC: 0,
-        minuteUTC: 0,
-    },
+
+crons.cron(
+    "updateAiringShows this month cron",
+    "0 0 */2 * *", // At 00:00 on every 2nd day-of-month.
     internal.tmdbCalendarSync.updateAiringShows,
     {...getMonthDateRange(), "maxSeasons": 2}
-);
+)
+// crons.daily(
+//     "updateAiringShows this month",
+//     {
+//         hourUTC: 0,
+//         minuteUTC: 0,
+//     },
+//     internal.tmdbCalendarSync.updateAiringShows,
+//     {...getMonthDateRange(), "maxSeasons": 2}
+// );
+
 crons.weekly(
     "updateAiringShows wider range",
     {

@@ -8,7 +8,9 @@
  * @module
  */
 
+import type * as calendar from "../calendar.js";
 import type * as crons from "../crons.js";
+import type * as query from "../query.js";
 import type * as tmdbCalendarSync from "../tmdbCalendarSync.js";
 import type * as tmdbSync from "../tmdbSync.js";
 import type * as utils from "../utils.js";
@@ -28,7 +30,9 @@ import type {
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  calendar: typeof calendar;
   crons: typeof crons;
+  query: typeof query;
   tmdbCalendarSync: typeof tmdbCalendarSync;
   tmdbSync: typeof tmdbSync;
   utils: typeof utils;
