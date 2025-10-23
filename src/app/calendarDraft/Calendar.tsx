@@ -12,7 +12,7 @@ import {
   isSameMonth,
   isSameDay,
 } from "date-fns";
-import { getMonthDisplayDays } from "./calendar";
+import { getMonthDisplayDays } from "./calendarHelpers";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -60,7 +60,7 @@ export default function CalendarView() {
   );
 }
 
-function DayDisplay(props: {
+export function DayDisplay(props: {
   data: FunctionReturnType<typeof api.calendar.getByAirdateRange> | undefined
   dateStr: string;
   isMainMonth: boolean;
@@ -73,16 +73,33 @@ function DayDisplay(props: {
   
   const episodes = props.data?.episodes.filter((event) => event.airDate === props.dateStr) || [];
 
-  const episodesByShowPopularity = episodes.sort((a, b) => {
-    const showA = getShowData(a.showTmdbId)
-    const showB = getShowData(b.showTmdbId)
-    if (!showA || !showB) {
-      return 0
-    }
-    return showB.tmdbData?.popularity - showA.tmdbData?.popularity
+  // Group episodes by show and limit to 2 per show (first and last)
+  const episodesByShow = episodes.reduce((acc, episode) => {
+    const showId = episode.showTmdbId
+    if (!acc[showId]) acc[showId] = []
+    acc[showId].push(episode)
+    return acc
+  }, {} as Record<number, typeof episodes>)
+
+  // For each show, keep at most 2 episodes (first and last if more than 2)
+  const limitedEpisodes = Object.values(episodesByShow).flatMap(showEpisodes => {
+    if (showEpisodes.length <= 2) return showEpisodes
+    return [showEpisodes[0], showEpisodes[showEpisodes.length - 1]]
   })
 
-  const topEpisodes = episodesByShowPopularity.slice(0, 5)
+  // Remove duplicates and sort by show popularity, then take top 5
+  const uniqueEpisodes = limitedEpisodes.filter((episode, index, self) =>
+    index === self.findIndex(e => e._id === episode._id)
+  )
+
+  const topEpisodes = uniqueEpisodes
+    .sort((a, b) => {
+      const showA = getShowData(a.showTmdbId)
+      const showB = getShowData(b.showTmdbId)
+      if (!showA || !showB) return 0
+      return (showB.tmdbData?.popularity || 0) - (showA.tmdbData?.popularity || 0)
+    })
+    .slice(0, 5)
 
   
   function getDayName(dateStr: string) {
@@ -92,8 +109,8 @@ function DayDisplay(props: {
 
   return (
     <div
-      className={`p-0 min-h-20 cursor-pointer 
-          ${!props.isMainMonth ? "text-gray-400" : ""}
+      className={`p-0 min-h-20 cursor-pointer pb-1
+          ${!props.isMainMonth ? "text-gray-500" : ""}
         `}
     >
       <div className="text-sm">{getDayName(props.dateStr)}</div>
@@ -110,7 +127,7 @@ function DayDisplay(props: {
   );
 }
 
-function EpisodeDisplay(props: { episodeData: any; showData: any }) {
+export function EpisodeDisplay(props: { episodeData: any; showData: any }) {
   const episodeData = props.episodeData.tmdbData;
   const showData = props.showData.tmdbData;
   return (

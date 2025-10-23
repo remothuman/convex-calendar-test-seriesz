@@ -29,3 +29,5 @@ export function getMonthDisplayDays(date: Date) {
         })),
     };
 }
+
+// GET THE CONVEX DATA FOR THE MONTH

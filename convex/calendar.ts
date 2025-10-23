@@ -5,7 +5,7 @@ import { v } from "convex/values";
 
 //  note only queries called by actions/clients are cached sadly not other queries although they might have added that idk (its according to kapa ai referencing convex team member discord messages)
 
-
+// todo: maybe we should change this to just input month, then we calculate relevant dates, so its more restricted. I don't want someone dossing me calling this costing me bandwidth and stuff. then maybe we do not support month > 2 years around present. so theres only 48 possible valid params that do work and it will get cached.
 export const getByAirdateRange = query({
     args: {
         startDate: v.string(), // YYYY-MM-DD
