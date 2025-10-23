@@ -38,11 +38,11 @@ function Calendar(props: { date: Date }) {
         true,
     );
     return (
-        <div className="mx-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="mx-4 grid grid-cols-2 text-blue-300 sm:grid-cols-4 lg:grid-cols-7">
             {days.map((day) => (
                 <div
                     className={clsx(
-                        "m-0.5 min-h-24 outline outline-gray-500",
+                        "m-0.5 min-h-24 outline outline-gray-700",
                         day.isMainMonth ? "" : "opacity-25",
                         day.dayOfWeek === "SKIP" ? "opacity-50 lg:hidden" : "",
                     )}
@@ -73,8 +73,9 @@ function DayTop({ day }: { day: Day }) {
                 : day.date.getDate() % 10 === 3
                     ? "rd"
                     : "th";
+    const isFirstDayOfMonth = day.date.getDate() === 1;
     return (
-        <div className="flex items-center justify-between gap-1 border-b border-gray-500 px-1 pt-0.5">
+        <div className="flex items-center justify-between gap-1 border-b border-gray-700 px-1 pt-0.5">
             <span>
                 <span className="">
                     {/* can add lg:hidden */}
@@ -86,7 +87,7 @@ function DayTop({ day }: { day: Day }) {
             <span className="">
                 {day.date.toLocaleDateString(undefined, {
                     day: "numeric",
-                    // month: "numeric",
+                    month: isFirstDayOfMonth ? "short" : undefined,
                     // weekday: "short",
                 })}
                 {suffix}
@@ -136,6 +137,8 @@ function DayContent({ day }: { day: Day }) {
                                     endSeason: 1,
                                     endEp: 2,
                                 },
+                                isPremiere: false,
+                                isFinale: false,
                             }}
                         />
                     ))}
@@ -154,8 +157,8 @@ function ShowEntry({
         title: string;
         season: number;
         ep: number;
-        // isPremiere: boolean;
-        // isFinale: boolean;
+        isPremiere: boolean;
+        isFinale: boolean;
         multiEntry?: {
             endSeason: number;
             endEp: number;
@@ -168,9 +171,16 @@ function ShowEntry({
     }
     // note: hover ux is not mobile accessible. on mobile users can click onto the show page and star it fromZ
     return (
-        <div className="group border-gray-5 relative flex items-center justify-between border-b pb-1">
+        <div
+            className={clsx(
+                "group border-gray-5 relative flex items-center justify-between border-b border-gray-700 pb-1",
+                favorite ? "text-green-500" : "",
+                data.isPremiere ? "text-green-500" : "",
+                data.isFinale ? "text-orange-500" : "",
+            )}
+        >
             {/* {favorite ? "⭐" : ""} */}
-            <span className={clsx("", favorite ? "text-green-500" : "")}>
+            <span className={""}>
                 <div className="leading-snug font-bold hover:underline">
                     <Link href={`/show/${data.title}`}>{data.title}</Link>
                 </div>
