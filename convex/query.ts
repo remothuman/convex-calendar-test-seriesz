@@ -1,44 +1,36 @@
 import { paginationOptsValidator } from "convex/server";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { getFollowedShows } from "./followed";
 
 export const getByAirdatePaginated = query({
+    // ????
     args: {
         airDate: v.string(), // YYYY-MM-DD - keep this consistent to allow for caching to work
-        paginationOpts: paginationOptsValidator
+        paginationOpts: paginationOptsValidator,
     },
     handler: async (ctx, args) => {
-        function convertToDateNums() {
-            const parseDateForQuery = (dateInput: string) => {
-                const dateString = dateInput.toString();
-                const [year, month, day] = dateString.split("-").map(Number);
-                return new Date(Date.UTC(year, month - 1, day));
-            };
-
-            const startDate = parseDateForQuery(args.airDate);
-            const endDate = parseDateForQuery(args.airDate);
-
-            startDate.setUTCHours(0, 0, 0, 0);
-            endDate.setUTCHours(23, 59, 59, 999);
-            const startDateNum = startDate.getTime();
-            const endDateNum = endDate.getTime();
-            return { startDateNum, endDateNum };
-        }
-        const { startDateNum, endDateNum } = convertToDateNums();
+        const { startDateNum, endDateNum } = convertToDateNums(args.airDate);
 
         const episodesRes = await ctx.db
             .query("episodes")
             .withIndex("by_airDateNumeric", (q) =>
                 q
                     .gte("airDateNumeric", startDateNum)
-                    .lte("airDateNumeric", endDateNum)
+                    .lte("airDateNumeric", endDateNum),
             )
             // .collect();
-            .paginate(args.paginationOpts)
+            .paginate(args.paginationOpts);
 
         const episodes = episodesRes.page;
+
+        const userFollowedShowIds = (await getFollowedShows(ctx)) || [];
+
         // get associated shows
-        const showIds = new Set(episodes.map((e) => e.showTmdbId));
+        const showIds = new Set(episodes.map((e) => e.showTmdbId)).union(
+            new Set(userFollowedShowIds),
+        );
         const shows = [];
         for (const showId of showIds) {
             const show = await ctx.db
@@ -58,7 +50,7 @@ export const getByAirdatePaginated = query({
             if (show) {
                 showPopularityMap.set(
                     show.tmdbId,
-                    show.tmdbData?.popularity || 0
+                    show.tmdbData?.popularity || 0,
                 );
             }
         });
@@ -78,6 +70,23 @@ export const getByAirdatePaginated = query({
         };
     },
 });
+
+function convertToDateNums(airDate: string) {
+    const parseDateForQuery = (dateInput: string) => {
+        const dateString = dateInput.toString();
+        const [year, month, day] = dateString.split("-").map(Number);
+        return new Date(Date.UTC(year, month - 1, day));
+    };
+
+    const startDate = parseDateForQuery(airDate);
+    const endDate = parseDateForQuery(airDate);
+
+    startDate.setUTCHours(0, 0, 0, 0);
+    endDate.setUTCHours(23, 59, 59, 999);
+    const startDateNum = startDate.getTime();
+    const endDateNum = endDate.getTime();
+    return { startDateNum, endDateNum };
+}
 
 // // WIP
 

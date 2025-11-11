@@ -5,6 +5,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
+import SignInButton from "../SignIn";
 
 type CalendarData = FunctionReturnType<typeof api.calendar.getByAirdateRange>;
 
@@ -14,6 +15,11 @@ export function CalendarView(props: {
 }) {
     return (
         <>
+            <SignInButton
+                redirectTo={"/canvas/"}
+                className="mr-3 ml-auto w-fit"
+            />
+            <br />
             <h1 className="m-4 text-center text-lg">{"October"}</h1>
             <div className="mx-4.5 mb-2">
                 <label>

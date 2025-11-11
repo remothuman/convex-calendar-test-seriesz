@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { authTables } from "@convex-dev/auth/server";
 
 export default defineSchema({
     shows: defineTable({
@@ -31,4 +32,11 @@ export default defineSchema({
         .index("by_tmdbId", ["tmdbId"])
         .index("by_airDateString", ["airDate"])
         .index("by_airDateNumeric", ["airDateNumeric"]),
+
+    ...authTables,
+
+    userShowFollows: defineTable({
+        userId: v.id("users"),
+        showId: v.number(),
+    }).index("by_userShow", ["userId", "showId"]),
 });
