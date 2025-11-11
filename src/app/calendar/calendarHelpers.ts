@@ -58,5 +58,6 @@ export function getMonthDisplayDays(
         startDateStr: startDate.toISOString().split("T")[0],
         endDateStr: endDate.toISOString().split("T")[0],
         days: daysOut,
+        today: new Date().toISOString().split("T")[0], // needs testing
     };
 }
